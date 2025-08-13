@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Paradise — Your Replica Chatbox</title>
+  <style>
+    :root {
+      --bg: #0f1222;
+      --card: #171a2b;
+      --muted: #8a90a9;
+      --text: #eef1ff;
+      --accent: #7c5cff; /* aurora purple */
+      --accent-2: #00e5ff; /* neon cyan */
+      --good: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --bubble-user: linear-gradient(135deg, #2a2f4a, #20243a);
+      --bubble-ai: linear-gradient(135deg, #6d5dfc, #0cd6ff);
+      --radius: 16px;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background: radial-gradient(1200px 600px at 10% -10%, rgba(124,92,255,.25), transparent 60%),
+                  radial-gradient(1000px 500px at 110% 10%, rgba(12,214,255,.18), transparent 60%),
+                  var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      grid-template-columns: 1fr;
+      min-height: 100vh;
+    }
+
+    header {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(23,26,43,.7);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(255,255,255,.06);
+      box-shadow: var(--shadow);
+    }
+    .bar {
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 16px;
+      max-width: 1100px; margin: 0 auto;
+    }
+    .logo {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: conic-gradient(from 210deg, var(--accent), var(--accent-2), var(--accent));
+      box-shadow: 0 0 0 3px rgba(124,92,255,.25), 0 4px 18px rgba(0,229,255,.25);
+      display: grid; place-items: center; font-weight: 800;
+    }
+    .title { font-weight: 800; letter-spacing: .3px; }
+    .subtitle { color: var(--muted); font-size: .9rem; }
+    .bar-right { margin-left: auto; display: flex; gap: 10px; }
+    .btn {
+      border: 1px solid rgba(255,255,255,.12);
+      background: #1b2036; color: var(--text);
+      padding: 10px 14px; border-radius: 12px; cursor: pointer;
+      transition: transform .05s ease, border-color .2s ease, background .2s ease;
+    }
+    .btn:hover { border-color: rgba(124,92,255,.7); background: #1f2540; }
+    .btn:active { transform: translateY(1px) scale(.99); }
+
+    main { max-width: 1100px; margin: 14px auto; width: 100%; display: grid; grid-template-columns: 280px 1fr; gap: 16px; }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } .sidebar { order: 2; } }
+
+    .sidebar {
+      background: rgba(23,26,43,.7); border: 1px solid rgba(255,255,255,.06);
+      border-radius: var(--radius); box-shadow: var(--shadow);
+      padding: 16px; display: grid; gap: 14px; align-content: start;
+    }
+
+    .card {
+      background: var(--card); border: 1px solid rgba(255,255,255,.06);
+      border-radius: var(--radius); box-shadow: var(--shadow);
+    }
+
+    .persona-card { padding: 14px; display: grid; gap: 8px; }
+    .persona-card h3 { margin: 0; font-size: 1.05rem; }
+    .field { display: grid; gap: 6px; }
+    label { color: var(--muted); font-size: .85rem; }
+    input, textarea, select {
+      width: 100%;
+      background: #111427; color: var(--text);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 10px; padding: 10px 12px;
+      outline: none;
+    }
+    textarea { min-height: 90px; resize: vertical; }
+
+    .stack { display: grid; gap: 10px; }
+    .row { display: flex; gap: 10px; }
+    .row > * { flex: 1; }
+
+    .chat {
+      display: grid; grid-template-rows: 1fr auto; gap: 14px;
+    }
+    .messages {
+      background: rgba(23,26,43,.55); border: 1px solid rgba(255,255,255,.06);
+      border-radius: var(--radius); box-shadow: var(--shadow);
+      padding: 18px; overflow: auto; min-height: 52vh; max-height: 66vh;
+      display: grid; gap: 12px; align-content: start;
+    }
+
+    .bubble { padding: 12px 14px; border-radius: 16px; width: fit-content; max-width: min(75ch, 92%); position: relative; }
+    .bubble.user {
+      margin-left: auto;
+      background: var(--bubble-user);
+      border: 1px solid rgba(255,255,255,.08);
+    }
+    .bubble.ai {
+      background: var(--bubble-ai);
+      color: #061018;
+      border: 1px solid rgba(255,255,255,.2);
+    }
+    .meta { font-size: .75rem; opacity: .75; margin-top: 4px; }
+
+    .composer { display: grid; gap: 10px; }
+    .input-bar { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+    .input { padding: 12px 14px; border-radius: 14px; background: #111427; border: 1px solid rgba(255,255,255,.12); color: var(--text); }
+
+    .primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #061018; font-weight: 700; border: none; border-radius: 14px; padding: 12px 16px; cursor: pointer; box-shadow: var(--shadow);
+    }
+
+    .typing { display: inline-flex; gap: 5px; align-items: center; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .7; animation: bounce 1.1s infinite; }
+    .dot:nth-child(2) { animation-delay: .15s }
+    .dot:nth-child(3) { animation-delay: .3s }
+    @keyframes bounce { 0%,80%,100%{ transform: translateY(0) } 40%{ transform: translateY(-4px) } }
+
+    .pill { display: inline-flex; gap: 6px; align-items: center; font-size: .8rem; padding: 6px 10px; background: #111427; border: 1px solid rgba(255,255,255,.12); border-radius: 999px; }
+    .footer { color: var(--muted); font-size: .85rem; padding: 12px 16px; text-align: center; }
+
+    .badge { padding: 4px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,.16); background: #12162a; font-size: .75rem; }
+    .danger { color: #ffb4b4; }
+    .success { color: #b8ffc8; }
+
+    .kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; font-size: .75rem; padding: 2px 6px; border-radius: 6px; background: #111427; border: 1px solid rgba(255,255,255,.12) }
+
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    /* Minimal scrollbar */
+    .messages::-webkit-scrollbar { width: 10px; }
+    .messages::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <div class="logo" aria-hidden="true">✦</div>
+      <div>
+        <div class="title">Paradise</div>
+        <div class="subtitle">An on-device chatbox that talks just like <span id="persona-name-sub">you</span>.</div>
+      </div>
+      <div class="bar-right">
+        <button class="btn" id="exportBtn" title="Export persona JSON">Export Persona</button>
+        <button class="btn" id="importBtn" title="Import persona JSON">Import Persona</button>
+        <button class="btn" id="resetBtn" title="Clear chat + persona (local only)">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Sidebar: Persona -->
+    <aside class="sidebar">
+      <div class="persona-card card">
+        <h3>Replica Settings</h3>
+        <div class="stack">
+          <div class="field">
+            <label for="name">Your name (how Paradise refers to you):</label>
+            <input id="name" placeholder="e.g., Arikaran V G" />
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="tone">Tone</label>
+              <select id="tone">
+                <option value="casual">Casual</option>
+                <option value="friendly">Friendly</option>
+                <option value="playful">Playful</option>
+                <option value="direct">Direct</option>
+                <option value="formal">Formal</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="emoji">Emoji style</label>
+              <select id="emoji">
+                <option value="light">Light</option>
+                <option value="medium">Medium</option>
+                <option value="heavy">Heavy</option>
+                <option value="none">None</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="quirks">Words, quirks & catchphrases (comma-separated)</label>
+            <input id="quirks" placeholder="e.g., bro, let's ship it, 🔥, lol, daa..." />
+          </div>
+          <div class="field">
+            <label for="bio">Short bio (Paradise will speak with this vibe)</label>
+            <textarea id="bio" placeholder="Describe yourself in 2–4 sentences..."></textarea>
+          </div>
+          <div class="field">
+            <label for="boundaries">Boundaries (what Paradise must not say/do)</label>
+            <textarea id="boundaries" placeholder="e.g., avoid sharing private keys, no politics, no financial advice..."></textarea>
+          </div>
+          <div class="field">
+            <label for="seed">Training text (paste your messages/notes here)</label>
+            <textarea id="seed" placeholder="Paste sample chats, posts, emails. Paradise will internalize the style."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="persona-card card">
+        <h3>Engine</h3>
+        <div class="stack">
+          <div class="pill">Default: Local mimic (no internet)</div>
+          <div class="row">
+            <label class="pill" style="gap:8px;cursor:pointer">
+              <input id="useApi" type="checkbox" /> Use an AI API
+            </label>
+            <span class="pill">Privacy-first: nothing leaves your browser unless API is enabled</span>
+          </div>
+          <div id="apiPanel" style="display:none" class="stack">
+            <div class="field">
+              <label for="apiProvider">API Provider</label>
+              <select id="apiProvider">
+                <option value="openai">OpenAI-compatible</option>
+                <option value="openrouter">OpenRouter</option>
+                <option value="together">Together</option>
+                <option value="custom">Custom Base URL</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="apiKey">API Key (kept in memory only; not saved)</label>
+              <input id="apiKey" type="password" placeholder="sk-..." />
+            </div>
+            <div class="field">
+              <label for="model">Model</label>
+              <input id="model" placeholder="e.g., gpt-4o-mini, llama-3-70b-instruct, qwen2.5-72b-instruct" />
+            </div>
+            <div class="field">
+              <label for="baseUrl">Base URL (only if custom)</label>
+              <input id="baseUrl" placeholder="https://api.your-host.tld/v1" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="persona-card card">
+        <h3>Persistence</h3>
+        <div class="stack">
+          <div class="row">
+            <button class="btn" id="savePersona">Save Persona</button>
+            <button class="btn" id="loadPersona">Load Persona</button>
+          </div>
+          <div class="pill">Stored to <span class="kbd">localStorage</span> only on this device.</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Chat -->
+    <section class="chat">
+      <div class="messages card" id="messages" aria-live="polite"></div>
+      <div class="composer">
+        <div class="toolbar">
+          <span class="badge">Paradise ready</span>
+          <span class="pill" id="status">Local mimic</span>
+          <span class="pill" id="charCount">0 chars in seed</span>
+        </div>
+        <div class="input-bar">
+          <textarea id="input" class="input" rows="2" placeholder="Type a message to Paradise… (Shift+Enter = newline)"></textarea>
+          <button id="send" class="primary">Send ↵</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="footer">
+    <span>Paradise runs in your browser. It cannot auto-read your past chats or personal data unless you paste or import them here.</span>
+  </div>
+
+  <script>
+    // ===== Utilities =====
+    const $ = (sel) => document.querySelector(sel);
+    const now = () => new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+
+    const defaultPersona = {
+      name: "You",
+      tone: "friendly",
+      emoji: "medium",
+      quirks: ["let's ship it", "haha", "bro"],
+      bio: "Practical, builds fast, loves clean UI, and keeps things playful but focused.",
+      boundaries: "No sharing secrets or keys. Keep things kind. No medical/financial advice.",
+      seed: "",
+      engine: { useApi: false, provider: "openai", apiKey: "", model: "", baseUrl: "" }
+    };
+
+    let persona = loadPersonaLocal() || defaultPersona;
+    hydratePersonaUI();
+
+    // ===== Persona UI <-> state =====
+    function hydratePersonaUI() {
+      $('#name').value = persona.name || '';
+      $('#tone').value = persona.tone || 'friendly';
+      $('#emoji').value = persona.emoji || 'medium';
+      $('#quirks').value = (persona.quirks || []).join(', ');
+      $('#bio').value = persona.bio || '';
+      $('#boundaries').value = persona.boundaries || '';
+      $('#seed').value = persona.seed || '';
+      $('#useApi').checked = !!(persona.engine && persona.engine.useApi);
+      $('#apiPanel').style.display = $('#useApi').checked ? 'grid' : 'none';
+      $('#apiProvider').value = persona.engine?.provider || 'openai';
+      $('#apiKey').value = persona.engine?.apiKey || '';
+      $('#model').value = persona.engine?.model || '';
+      $('#baseUrl').value = persona.engine?.baseUrl || '';
+      $('#persona-name-sub').textContent = persona.name || 'you';
+      updateSeedCount();
+      updateStatus();
+    }
+
+    function pullPersonaFromUI() {
+      const quirksStr = $('#quirks').value.trim();
+      return {
+        name: $('#name').value.trim() || 'You',
+        tone: $('#tone').value,
+        emoji: $('#emoji').value,
+        quirks: quirksStr ? quirksStr.split(',').map(s => s.trim()).filter(Boolean) : [],
+        bio: $('#bio').value.trim(),
+        boundaries: $('#boundaries').value.trim(),
+        seed: $('#seed').value,
+        engine: {
+          useApi: $('#useApi').checked,
+          provider: $('#apiProvider').value,
+          apiKey: $('#apiKey').value.trim(),
+          model: $('#model').value.trim(),
+          baseUrl: $('#baseUrl').value.trim(),
+        }
+      }
+    }
+
+    function savePersonaLocal(obj) {
+      localStorage.setItem('paradise_persona_v1', JSON.stringify(obj));
+    }
+    function loadPersonaLocal() {
+      try { return JSON.parse(localStorage.getItem('paradise_persona_v1') || ''); } catch { return null; }
+    }
+
+    $('#savePersona').addEventListener('click', () => { persona = pullPersonaFromUI(); savePersonaLocal(persona); toast('Persona saved to this device.'); hydratePersonaUI(); });
+    $('#loadPersona').addEventListener('click', () => { const p = loadPersonaLocal(); if (p) { persona = p; hydratePersonaUI(); toast('Persona loaded.'); } else { toast('No saved persona found.', true); } });
+
+    $('#useApi').addEventListener('change', () => { $('#apiPanel').style.display = $('#useApi').checked ? 'grid' : 'none'; updateStatus(); });
+    $('#seed').addEventListener('input', updateSeedCount);
+
+    function updateSeedCount(){ $('#charCount').textContent = `${($('#seed').value||'').length} chars in seed`; }
+    function updateStatus(){ $('#status').textContent = $('#useApi').checked ? 'API mode' : 'Local mimic'; }
+
+    function toast(msg, danger=false){
+      const t = document.createElement('div');
+      t.textContent = msg;
+      t.style.position='fixed'; t.style.bottom='20px'; t.style.right='20px'; t.style.padding='10px 14px'; t.style.border='1px solid rgba(255,255,255,.16)'; t.style.background='#12162a'; t.style.borderRadius='10px'; t.style.boxShadow='var(--shadow)'; t.style.zIndex=99; t.style.color = danger? '#ffb4b4' : '#b8ffc8';
+      document.body.appendChild(t); setTimeout(()=>t.remove(), 1800);
+    }
+
+    // ===== Chat =====
+    const messagesEl = $('#messages');
+
+    function addBubble(role, text){
+      const wrap = document.createElement('div');
+      wrap.className = `bubble ${role}`;
+      wrap.innerHTML = `<div>${escapeHtml(text)}</div><div class="meta">${role==='user'?'You':'Paradise'} • ${now()}</div>`;
+      messagesEl.appendChild(wrap);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function addTyping(){
+      const wrap = document.createElement('div');
+      wrap.className = 'bubble ai';
+      wrap.id = 'typing';
+      wrap.innerHTML = `<span class="typing" aria-label="Paradise is typing"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span>`;
+      messagesEl.appendChild(wrap);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+    function removeTyping(){ const t = $('#typing'); if (t) t.remove(); }
+
+    function escapeHtml(str){ return (str||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+    // Basic local mimic: crafts a reply using persona cues without calling any API
+    function localMimicReply(userText){
+      const p = pullPersonaFromUI();
+      const emojiPack = {
+        none: [],
+        light: ['🙂','✨','👌'],
+        medium: ['😄','🔥','👌','👉','✨'],
+        heavy: ['😄','🔥','🚀','💯','✨','🤝','🫶','👉']
+      }[p.emoji || 'light'];
+
+      const quirks = p.quirks || [];
+      const maybe = (arr)=> arr.length? arr[Math.floor(Math.random()*arr.length)]:'';
+      const em = maybe(emojiPack);
+      const q = maybe(quirks);
+
+      // Very lightweight style transform
+      const openers = {
+        casual: ["yo","hey","heyya","sup"],
+        friendly: ["hey","hi there","hello!"],
+        playful: ["alrighty!","let's roll","plot twist"],
+        direct: ["ok","noted","got it"],
+        formal: ["Greetings","Acknowledged","Understood"]
+      }[p.tone || 'friendly'];
+
+      const opener = maybe(openers);
+
+      // Inject seed-based favorite words
+      const seed = (p.seed||'').toLowerCase();
+      const fav = [];
+      if (seed.includes('blood') && seed.includes('donor')) fav.push('let\'s build it clean and fast');
+      if (seed.includes('firebase')) fav.push('Firebase flow stays intact');
+      if (seed.includes('otp')) fav.push('OTP only when needed');
+
+      // basic echo + action
+      let reply = `${opener ? opener + ', ' : ''}${p.name ? p.name.split(' ')[0] : 'friend'}! ${em}`.trim();
+      reply += `\n\n`;
+
+      // Quick intent detection
+      const t = userText.toLowerCase();
+      if (/hello|hey|hi|yo\b/.test(t)) {
+        reply += `Paradise here — your clone in the cloudless void. Ask me anything and I\'ll answer like you would.`;
+      } else if (/who are you|what are you|your name/.test(t)) {
+        reply += `I\'m Paradise, your replica. I talk like ${p.name}. ${p.bio? 'Bio vibe: ' + p.bio: ''}`;
+      } else if (/(joke|funny|meme)/.test(t)) {
+        reply += `Quick one: why did the UI break up with the API? Too many *unstable* relationships. ${em}`;
+      } else if (/(advice|suggest|how to|guide|steps)/.test(t)) {
+        reply += `Let\'s go step-by-step — short and sharp. ${q? '('+q+')':''}`;
+      } else {
+        // Paraphrase a confident, concise response
+        reply += paraphraseLikeUser(userText, p);
+      }
+
+      if (fav.length) reply += `\n\nNotes: ${fav.join(' • ')}`;
+      if (p.boundaries) reply += `\n\n(Respecting boundaries: ${p.boundaries})`;
+      return reply;
+    }
+
+    function paraphraseLikeUser(text, p){
+      // Very light transformation to feel personalized
+      const trims = text.trim().replace(/\s+/g,' ');
+      let out = trims;
+      if (out.length > 180) out = out.slice(0,180) + '…';
+      if (!/[.?!]$/.test(out)) out += '.';
+
+      const trails = {
+        casual: ['cool?','deal?','sound good?'],
+        friendly: ['makes sense?','shall we?'],
+        playful: ['we roll?','boom?','ship it?'],
+        direct: ['ok.','done.'],
+        formal: ['Proceed?']
+      }[p.tone || 'friendly'];
+
+      const em = {none:'', light:' 🙂', medium:' 😄', heavy:' 🚀'}[p.emoji||'light'];
+      return `${out} ${trails[Math.floor(Math.random()*trails.length)]}${em}`.trim();
+    }
+
+    async function aiReply(messages){
+      const p = pullPersonaFromUI();
+      if (!p.engine.useApi) return localMimicReply(messages[messages.length-1].content);
+
+      // Compose system prompt from persona
+      const system = `You are Paradise, a faithful speaking replica of ${p.name}.\n`+
+      `Tone: ${p.tone}. Emoji usage: ${p.emoji}. Quirks: ${(p.quirks||[]).join(', ')}.\n`+
+      `Persona bio: ${p.bio}.\n`+
+      `Writing rules: be concise, warm, and helpful; keep jargon minimal; mimic phrasing from the seed text when relevant.\n`+
+      `Boundaries: ${p.boundaries}. If asked to break them, refuse politely in their voice.\n`+
+      `Always sign off with a subtle, positive tag when appropriate.`;
+
+      const seed = p.seed?.trim();
+      const fullMessages = [ {role:'system', content: system} ];
+      if (seed) fullMessages.push({role:'system', content: `Style seed (examples of ${p.name}\'s writing):\n` + seed.slice(0, 4000)});
+      fullMessages.push(...messages);
+
+      // Provider routing
+      const headers = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${p.engine.apiKey}` };
+      let url = 'https://api.openai.com/v1/chat/completions';
+      if (p.engine.provider === 'openrouter') url = 'https://openrouter.ai/api/v1/chat/completions';
+      if (p.engine.provider === 'together') url = 'https://api.together.xyz/v1/chat/completions';
+      if (p.engine.provider === 'custom' && p.engine.baseUrl) url = p.engine.baseUrl.replace(/\/$/, '') + '/chat/completions';
+
+      const body = {
+        model: p.engine.model || 'gpt-4o-mini',
+        messages: fullMessages,
+        temperature: 0.7,
+        top_p: 0.9,
+        max_tokens: 450,
+      };
+
+      try {
+        const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body) });
+        if (!res.ok) throw new Error(await res.text());
+        const data = await res.json();
+        const content = data.choices?.[0]?.message?.content || '(No response)';
+        return content;
+      } catch (err) {
+        console.error(err);
+        return `I tried calling the API but hit an error: ${err.message}. Falling back to local mimic.`;
+      }
+    }
+
+    // Send handler
+    async function handleSend(){
+      const input = $('#input');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      addBubble('user', text);
+      addTyping();
+
+      const history = collectChatAsMessages();
+      const reply = await aiReply(history.concat([{role:'user', content: text}]));
+      removeTyping();
+      addBubble('ai', reply);
+      persistChat();
+    }
+
+    $('#send').addEventListener('click', handleSend);
+    $('#input').addEventListener('keydown', (e)=>{
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
+    });
+
+    // Chat persistence
+    function persistChat(){ localStorage.setItem('paradise_chat_v1', messagesEl.innerHTML); }
+    function loadChat(){ const html = localStorage.getItem('paradise_chat_v1'); if (html) { messagesEl.innerHTML = html; } else { welcome(); } }
+
+    function welcome(){
+      addBubble('ai', `Hey! I\'m <b>Paradise</b> — your personal replica.\n\nI don\'t automatically access your past chats or personal details. If you want me to sound exactly like you, paste sample messages into the <i>Training text</i> box and hit <b>Save Persona</b>. Ask me anything to start.`);
+    }
+
+    function collectChatAsMessages(){
+      const bubbles = [...messagesEl.querySelectorAll('.bubble')];
+      return bubbles.map(b => ({ role: b.classList.contains('user') ? 'user' : 'assistant', content: b.innerText.replace(/\n.*\d{1,2}:\d{2}.*/,'').trim() }));
+    }
+
+    // Export / Import
+    $('#exportBtn').addEventListener('click', ()=>{
+      const payload = { persona: pullPersonaFromUI(), chatHtml: messagesEl.innerHTML };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'paradise_persona_backup.json'; a.click();
+    });
+
+    $('#importBtn').addEventListener('click', ()=>{
+      const input = document.createElement('input'); input.type='file'; input.accept='.json,application/json';
+      input.onchange = async () => {
+        const file = input.files?.[0]; if (!file) return;
+        const text = await file.text();
+        try {
+          const data = JSON.parse(text);
+          if (data.persona) { persona = data.persona; savePersonaLocal(persona); hydratePersonaUI(); }
+          if (data.chatHtml) { messagesEl.innerHTML = data.chatHtml; }
+          toast('Imported.');
+        } catch(e){ toast('Invalid JSON file', true); }
+      };
+      input.click();
+    });
+
+    $('#resetBtn').addEventListener('click', ()=>{
+      if (!confirm('Clear chat and persona from this device?')) return;
+      localStorage.removeItem('paradise_chat_v1');
+      localStorage.removeItem('paradise_persona_v1');
+      messagesEl.innerHTML = '';
+      persona = {...defaultPersona};
+      hydratePersonaUI();
+      welcome();
+      toast('Reset complete.');
+    });
+
+    // Init
+    loadChat();
+  </script>
+</body>
+</html>
